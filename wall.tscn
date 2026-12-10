@@ -1,0 +1,15 @@
+[gd_scene format=3 uid="uid://cqpa8j4ps8634"]
+
+[ext_resource type="Script" uid="uid://tcg70dfu46tg" path="res://wall_visual.gd" id="1_xxgf6"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_ccv20"]
+size = Vector2(200, 20)
+
+[node name="Wall" type="StaticBody2D" unique_id=1172862974]
+collision_mask = 14
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1366248474]
+shape = SubResource("RectangleShape2D_ccv20")
+
+[node name="Polygon2D" type="Polygon2D" parent="." unique_id=1872954510]
+script = ExtResource("1_xxgf6")

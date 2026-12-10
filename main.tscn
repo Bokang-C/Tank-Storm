@@ -1,0 +1,53 @@
+[gd_scene format=3 uid="uid://bv3wytv3qedyg"]
+
+[ext_resource type="PackedScene" uid="uid://cepxtkl77t1jq" path="res://player.tscn" id="1_ig7tw"]
+[ext_resource type="PackedScene" uid="uid://cqpa8j4ps8634" path="res://wall.tscn" id="2_0xm2m"]
+[ext_resource type="PackedScene" uid="uid://cj2f78lsh0ll" path="res://enemy.tscn" id="3_h2yge"]
+
+[node name="Main" type="Node2D" unique_id=1656279672]
+
+[node name="Player" parent="." unique_id=261074909 instance=ExtResource("1_ig7tw")]
+position = Vector2(400, 300)
+
+[node name="Wall" parent="." unique_id=1172862974 instance=ExtResource("2_0xm2m")]
+position = Vector2(200, 100)
+
+[node name="Wall2" parent="." unique_id=159833295 instance=ExtResource("2_0xm2m")]
+position = Vector2(400, 100)
+
+[node name="Wall3" parent="." unique_id=616229880 instance=ExtResource("2_0xm2m")]
+position = Vector2(600, 100)
+
+[node name="Wall4" parent="." unique_id=1238086575 instance=ExtResource("2_0xm2m")]
+position = Vector2(200, 500)
+
+[node name="Wall5" parent="." unique_id=236738933 instance=ExtResource("2_0xm2m")]
+position = Vector2(400, 500)
+
+[node name="Wall6" parent="." unique_id=2125899754 instance=ExtResource("2_0xm2m")]
+position = Vector2(600, 500)
+
+[node name="Wall7" parent="." unique_id=199917021 instance=ExtResource("2_0xm2m")]
+position = Vector2(100, 200)
+rotation = 1.5707964
+
+[node name="Wall8" parent="." unique_id=784872879 instance=ExtResource("2_0xm2m")]
+position = Vector2(100, 400)
+rotation = 1.5707964
+
+[node name="Wall9" parent="." unique_id=731715728 instance=ExtResource("2_0xm2m")]
+position = Vector2(700, 200)
+rotation = 1.5707964
+
+[node name="Wall10" parent="." unique_id=955920085 instance=ExtResource("2_0xm2m")]
+position = Vector2(700, 400)
+rotation = 1.5707964
+
+[node name="Wall11" parent="." unique_id=250277804 instance=ExtResource("2_0xm2m")]
+position = Vector2(300, 230)
+
+[node name="Wall12" parent="." unique_id=1415018891 instance=ExtResource("2_0xm2m")]
+position = Vector2(500, 370)
+
+[node name="Player2" parent="." unique_id=266361559 instance=ExtResource("3_h2yge")]
+position = Vector2(600, 180)
