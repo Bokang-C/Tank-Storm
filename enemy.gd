@@ -15,6 +15,15 @@ signal defeated
 @export var cell_size: int = 20
 @export var tank_clearance: float = 30.0
 
+@export var enable_ricochet_ai: bool = true
+@export var ricochet_range: float = 700.0
+@export var ricochet_detection_range: float = 400.0
+@export var ricochet_samples: int = 120
+@export var ricochet_scan_interval: float = 0.25
+
+var ricochet_angle: float = INF
+var ricochet_timer: float = 0.0
+
 const BULLET_SCENE = preload("res://bullet.tscn")
 
 var player: Node2D
@@ -46,25 +55,70 @@ func _physics_process(delta):
 	
 	velocity = Vector2.ZERO
 	
-	# decide to attack or navigate
+	ricochet_timer -= delta
+	
+	#search to ricochet
+	if enable_ricochet_ai and not can_see_player \
+		and distance <= ricochet_detection_range:
+			
+		if ricochet_timer <= 0.0:
+			ricochet_angle = find_ricochet_angle()
+			ricochet_timer = ricochet_scan_interval
+			
+	else:
+		ricochet_angle = INF
+		ricochet_timer = 0.0
+	
+	# direct attack
 	if can_see_player and distance <= preferred_distance:
 		path.clear()
 		path_timer = 0.0
 		
 		turn_to(player.global_position, delta)
+	
+	# ricochet
+	elif ricochet_angle != INF:	
+		path_timer = 0.0
 		
+		global_rotation = rotate_toward(
+			global_rotation,
+			ricochet_angle,
+			turn_speed * delta
+		)
+		
+		var aim_error = absf(angle_difference(
+			global_rotation, ricochet_angle
+		))
+		
+		move_and_slide()
+		
+		if aim_error < 0.03 and cooldown <= 0.0:
+			
+			# verify shot first
+			if test_ricochet(global_rotation) != INF:
+				shoot()
+				cooldown = fire_cooldown
+				
+				print("Ricochet shot fired")
+			else:
+				ricochet_angle = INF
+				ricochet_timer = 0.0
+				
+		return
+		
+	# pathfinding
 	else:
 		path_timer -= delta
 		
-		if path_timer <= 0:
+		if path_timer <= 0.0:
 			update_path()
 			path_timer = 0.4
-			
+
 		follow_path(delta)
 		
 	move_and_slide()
 	
-	# enemy only fires when aimed correctly.
+	# normal shooting
 	offset = player.global_position - global_position
 	var target_angle = offset.angle() + PI / 2
 	
@@ -230,3 +284,104 @@ func take_damage(amount: int):
 		defeated.emit()
 		queue_free()
 		
+func cast_shot_ray(
+	from: Vector2,
+	to: Vector2,
+	mask: int
+) -> Dictionary:
+	
+	var query = PhysicsRayQueryParameters2D.create(
+		from, to, mask
+	)
+	
+	query.hit_from_inside = true
+	
+	return get_world_2d().direct_space_state.intersect_ray(
+		query
+	)
+	
+func test_ricochet(angle: float) -> float:
+	var direction = Vector2.UP.rotated(angle)
+	var muzzle_distance: float = $Muzzle.position.length()
+	
+	#find first wall
+	var first_hit = cast_shot_ray(
+		global_position,
+		global_position + direction * (
+			ricochet_range + muzzle_distance
+		),
+		3
+	)
+	
+	if first_hit.is_empty():
+		return INF
+		
+	# reject direct hits
+	if first_hit["collider"] == player:
+		return INF
+		
+	var normal: Vector2 = first_hit["normal"]
+	var wall_point: Vector2 = first_hit["position"]
+	
+	var incidence = -direction.dot(normal)
+	
+	if incidence < 0.1:
+		return INF
+		
+	# projectile approx. radius
+	var bounce_point = wall_point - direction * (
+		4.5 / incidence
+	)
+	
+	var muzzle_position = global_position \
+		+ direction * muzzle_distance
+		
+	var first_distance = (
+		bounce_point - muzzle_position
+	).dot(direction)
+	
+	if first_distance <= 0.0:
+		return INF
+		
+	var remaining = ricochet_range - first_distance
+	
+	if remaining <= 0.0:
+		return INF
+		
+	# calculate reflected direction
+	var reflected = direction.bounce(normal).normalized()
+	
+	var second_start = bounce_point + normal * 0.5
+	
+	var second_hit = cast_shot_ray(
+		second_start,
+		second_start + reflected * remaining,
+		11
+	)
+	
+	if second_hit.is_empty():
+		return INF
+		
+	#reflected shot must hit player first
+	if second_hit["collider"] != player:
+		return INF
+		
+	var second_distance = second_start.distance_to(
+		second_hit["position"]
+	)
+	
+	return first_distance + second_distance
+	
+func find_ricochet_angle() -> float:
+	var best_angle: float = INF
+	var best_distance: float = INF
+	
+	for i in range(ricochet_samples):
+		var angle = TAU * float(i) / ricochet_samples
+		var distance = test_ricochet(angle)
+		
+		if distance < best_distance:
+			best_distance = distance
+			best_angle = angle
+			
+	return best_angle
