@@ -1,5 +1,11 @@
 extends CharacterBody2D
 
+signal health_changed(new_health: int)
+signal defeated
+
+@export var max_health: int = 3
+@onready var health: int = max_health
+
 @export var move_speed: float = 100.0
 @export var turn_speed: float = 2.5
 @export var fire_cooldown: float = 1.5
@@ -25,7 +31,7 @@ func _physics_process(delta):
 	var offset = player.global_position - global_position
 	var distance = offset.length()
 
-	# Turn toward the player
+	# Turn toward player
 	var target_angle = offset.angle() + PI / 2
 
 	global_rotation = rotate_toward(
@@ -40,7 +46,7 @@ func _physics_process(delta):
 
 	var can_see_player = has_line_of_sight()
 
-	# Approach the player
+	# Go towards player
 	if distance > preferred_distance or not can_see_player:
 		if angle_error < 0.5:
 			velocity = Vector2.UP.rotated(
@@ -53,7 +59,7 @@ func _physics_process(delta):
 
 	move_and_slide()
 
-	# Shoot when aimed at the player
+	# Shoot at player
 	if distance <= attack_range:
 		if angle_error < 0.15 and can_see_player:
 			if cooldown <= 0:
@@ -73,11 +79,25 @@ func has_line_of_sight() -> bool:
 
 	return result.is_empty()
 
+# Prevent bullet from immediately damaging tank that shot it
 func shoot():
 	var bullet = BULLET_SCENE.instantiate()
 
 	bullet.direction = Vector2.UP.rotated(global_rotation)
+	bullet.shooter = self
 
 	get_tree().current_scene.add_child(bullet)
 
 	bullet.global_position = $Muzzle.global_position
+	bullet.add_collision_exception_with(self)
+
+func take_damage(amount: int):
+	if health <= 0:
+		return
+
+	health = maxi(0, health - amount)
+	health_changed.emit(health)
+
+	if health == 0:
+		defeated.emit()
+		queue_free()

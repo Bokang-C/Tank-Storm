@@ -1,10 +1,12 @@
 [gd_scene format=3 uid="uid://bv3wytv3qedyg"]
 
+[ext_resource type="Script" uid="uid://cc6c37m4xp7g5" path="res://main.gd" id="1_1bvp3"]
 [ext_resource type="PackedScene" uid="uid://cepxtkl77t1jq" path="res://player.tscn" id="1_ig7tw"]
 [ext_resource type="PackedScene" uid="uid://cqpa8j4ps8634" path="res://wall.tscn" id="2_0xm2m"]
 [ext_resource type="PackedScene" uid="uid://cj2f78lsh0ll" path="res://enemy.tscn" id="3_h2yge"]
 
 [node name="Main" type="Node2D" unique_id=1656279672]
+script = ExtResource("1_1bvp3")
 
 [node name="Player" parent="." unique_id=261074909 instance=ExtResource("1_ig7tw")]
 position = Vector2(400, 300)
@@ -49,5 +51,5 @@ position = Vector2(300, 230)
 [node name="Wall12" parent="." unique_id=1415018891 instance=ExtResource("2_0xm2m")]
 position = Vector2(500, 370)
 
-[node name="Player2" parent="." unique_id=266361559 instance=ExtResource("3_h2yge")]
+[node name="Enemy" parent="." unique_id=266361559 instance=ExtResource("3_h2yge")]
 position = Vector2(600, 180)
