@@ -56,9 +56,9 @@ func _ready():
 	player.defeated.connect(game_over)
 	
 	start_level()
+	show_start_menu()
 	
 func start_level():
-	show_start_menu()
 	
 	round_over = false
 	
