@@ -1,90 +1,194 @@
 extends Node2D
 
+const ENEMY_SCENE = preload("res://enemy.tscn")
+const MAX_LEVELS: int = 3
+
+const SPAWN_POINTS = [
+	Vector2(600, 180),
+	Vector2(200, 420),
+	Vector2(600, 420)
+]
+
+const LEVEL_NAMES = [
+	"One Tank",
+	"Two Tanks",
+	"Tank Storm"
+]
+
 @onready var player = $Player
-@onready var enemy = $Enemy
+@onready var player_spawn = player.position
+@onready var player_spawn_rotation = player.rotation
+
+var current_level: int = 1
+var enemies_left: int = 0
 
 var player_hp: int
-var enemy_hp: int
+var enemy_health: Array[int] = []
+
 var round_over: bool = false
 
 var hud = CanvasLayer.new()
 var health_label = Label.new()
+var result_menu: CenterContainer
 
 func _ready():
-	player_hp = player.health
-	enemy_hp = enemy.health
 	
+	# create hud
 	hud.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(hud)
 	
 	hud.add_child(health_label)
-	health_label.position = Vector2(20, 20)
+	health_label.position = Vector2(20, 15)
+	
 	health_label.add_theme_font_size_override(
-		"font_size", 24
+		"font_size", 20
 	)
 	
+	# connect player signals
 	player.health_changed.connect(
 		update_player_health
 	)
 	
+	player.defeated.connect(game_over)
+	
+	start_level()
+	
+func start_level():
+	round_over = false
+	
+	# remove bullets from previous round
+	for bullet in get_tree().get_nodes_in_group("bullets"):
+		bullet.queue_free()
+		
+	# reset player
+	player.position = player_spawn
+	player.rotation = player_spawn_rotation
+	player.velocity = Vector2.ZERO
+	player.cooldown = 0.0
+	
+	player.health = player.max_health
+	player_hp = player.health
+
+	# determine no. of enemies
+	enemies_left = current_level
+	enemy_health.clear()
+	
+	# spawn enemies
+	for i in range(current_level):
+		spawn_enemy(i)
+		
+	update_hud()
+	
+func spawn_enemy(index: int):
+	var enemy = ENEMY_SCENE.instantiate()
+	
+	enemy.position = SPAWN_POINTS[index]
+	enemy.max_health = 3
+	
+	enemy_health.append(enemy.max_health)
+	
+	# connect signals for each enemy
 	enemy.health_changed.connect(
-		update_enemy_health
+		update_enemy_health.bind(index)
 	)
 	
-	player.defeated.connect(game_over)
-	enemy.defeated.connect(victory)
+	enemy.defeated.connect(enemy_defeated)
 	
-	update_hud()
+	add_child(enemy)
 	
 func update_player_health(value: int):
 	player_hp = value
 	update_hud()
 	
-func update_enemy_health(value: int):
-	enemy_hp = value
+func update_enemy_health(value: int, index: int):
+	enemy_health[index] = value
 	update_hud()
 	
 func update_hud():
-	health_label.text = "Player HP: %d    Enemy HP: %d" % [
-		player_hp, enemy_hp
-	]
+	var total_enemy_hp: int = 0
 	
-func victory():
-	end_game("VICTORY")
+	for hp in enemy_health:
+		total_enemy_hp += hp
+		
+	health_label.text = (
+		"Level %d/%d - %s\n" % [
+			current_level,
+			MAX_LEVELS,
+			LEVEL_NAMES[current_level - 1]
+		]
+		+ "Player HP: %d    Enemies: %d    Enemy HP: %d"
+		% [player_hp, enemies_left, total_enemy_hp]
+	)
 	
-func game_over():
-	end_game("GAME OVER")
-	
-func end_game(message: String):
+func enemy_defeated():
 	if round_over:
 		return
-
+		
+	enemies_left -= 1
+	update_hud()
+	
+	if enemies_left == 0:
+		if current_level >= MAX_LEVELS:
+			show_result("CAMPAIGN COMPLETE", false)
+		else:
+			show_result("LEVEL COMPLETE!", true)
+			
+func game_over():
+	show_result("GAME OVER", false)
+	
+func show_result(message: String, can_continue: bool):
+	if round_over:
+		return
+		
 	round_over = true
-
-	var center = CenterContainer.new()
-	hud.add_child(center)
-	center.set_anchors_and_offsets_preset(
+	
+	result_menu = CenterContainer.new()
+	hud.add_child(result_menu)
+	
+	result_menu.set_anchors_and_offsets_preset(
 		Control.PRESET_FULL_RECT
 	)
 	
 	var menu = VBoxContainer.new()
-	center.add_child(menu)
-
+	result_menu.add_child(menu)
+	
 	var result = Label.new()
 	result.text = message
-	result.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	result.add_theme_font_size_override(
-		"font_size", 48
+	
+	result.horizontal_alignment = (
+		HORIZONTAL_ALIGNMENT_CENTER
 	)
+	
+	result.add_theme_font_size_override(
+		"font_size", 40
+	)
+	
 	menu.add_child(result)
 	
-	var restart = Button.new()
-	restart.text = "Play Again"
-	restart.custom_minimum_size = Vector2(200, 50)
-	restart.pressed.connect(restart_game)
-	menu.add_child(restart)
+	var button = Button.new()
+	button.custom_minimum_size = Vector2(220, 50)
+	
+	if can_continue:
+		button.text = "Next Level"
+		button.pressed.connect(next_level)
+	else:
+		button.text = "Play Again"
+		button.pressed.connect(restart_game)
+	
+	menu.add_child(button)
 	
 	get_tree().paused = true
+	
+func next_level():
+	if is_instance_valid(result_menu):
+		result_menu.hide()
+		result_menu.queue_free()
+		
+	current_level += 1
+	
+	start_level()
+	
+	get_tree().paused = false
 	
 func restart_game():
 	get_tree().paused = false

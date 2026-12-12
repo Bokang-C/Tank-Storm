@@ -8,7 +8,7 @@ size = Vector2(38, 38)
 
 [node name="Enemy" type="CharacterBody2D" unique_id=261074909]
 collision_layer = 8
-collision_mask = 3
+collision_mask = 11
 motion_mode = 1
 script = ExtResource("1_4gyqm")
 
