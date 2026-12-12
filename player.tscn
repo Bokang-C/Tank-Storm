@@ -2,6 +2,7 @@
 
 [ext_resource type="Texture2D" uid="uid://dlqevurjoesp6" path="res://icon.svg" id="1_4flbx"]
 [ext_resource type="Script" uid="uid://bps8mmeqq1dpa" path="res://player.gd" id="1_onrkg"]
+[ext_resource type="Script" uid="uid://bdecqipto87oc" path="res://tank_visual.gd" id="3_i3pqv"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_ccv20"]
 size = Vector2(38, 38)
@@ -13,6 +14,7 @@ motion_mode = 1
 script = ExtResource("1_onrkg")
 
 [node name="Sprite2D" type="Sprite2D" parent="." unique_id=544626914]
+visible = false
 
 [node name="Icon" type="Sprite2D" parent="." unique_id=823671346]
 scale = Vector2(0.3, 0.3)
@@ -23,3 +25,6 @@ shape = SubResource("RectangleShape2D_ccv20")
 
 [node name="Muzzle" type="Marker2D" parent="." unique_id=1013323767]
 position = Vector2(0, -35)
+
+[node name="TankVisual" type="Node2D" parent="." unique_id=388420642]
+script = ExtResource("3_i3pqv")
