@@ -77,7 +77,7 @@ func start_level():
 	
 	player.health = player.max_health
 	player_hp = player.health
-
+	
 	# determine no. of enemies
 	enemies_left = current_level
 	enemy_health.clear()

@@ -53,17 +53,17 @@ func _physics_process(delta):
 		player = get_tree().get_first_node_in_group(
 			"player"
 		) as Node2D
-
+		
 	if not is_instance_valid(player):
 		return
-
+		
 	cooldown = maxf(0.0, cooldown - delta)
 	
 	# bullet avoidance has highest priority
 	if handle_dodge(delta):
 		move_and_slide()
 		return
-
+		
 	var offset = player.global_position - global_position
 	var distance = offset.length()
 	var can_see_player = has_line_of_sight()
@@ -128,7 +128,7 @@ func _physics_process(delta):
 		if path_timer <= 0.0:
 			update_path()
 			path_timer = 0.4
-
+			
 		follow_path(delta)
 		
 	move_and_slide()
@@ -400,7 +400,7 @@ func find_ricochet_angle() -> float:
 			best_angle = angle
 			
 	return best_angle
-
+	
 func find_dodge_direction() -> Vector2:
 	var best_direction = Vector2.ZERO
 	var earliest_threat: float = INF
@@ -527,7 +527,7 @@ func handle_dodge(delta: float) -> bool:
 		< absf(angle_difference(global_rotation, target_angle)):
 		target_angle = reverse_angle
 		drive_direction = -1.0
-
+		
 	global_rotation = rotate_toward(
 		global_rotation,
 		target_angle,
@@ -554,3 +554,4 @@ func handle_dodge(delta: float) -> bool:
 	ricochet_timer = 0.0
 	
 	return true
+	
