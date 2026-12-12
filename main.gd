@@ -65,6 +65,9 @@ func start_level():
 	player.rotation = player_spawn_rotation
 	player.velocity = Vector2.ZERO
 	player.cooldown = 0.0
+	player.overdrive_used = false
+	player.overdrive_remaining = 0.0
+	player.modulate = Color.WHITE
 	
 	player.health = player.max_health
 	player_hp = player.health
@@ -119,6 +122,16 @@ func update_hud():
 		+ "Player HP: %d    Enemies: %d    Enemy HP: %d"
 		% [player_hp, enemies_left, total_enemy_hp]
 	)
+	
+	if is_instance_valid(player):
+		if player.overdrive_remaining > 0.0:
+			health_label.text += "\nOVERDRIVE: %.1fs" % (
+				player.overdrive_remaining
+			)
+		elif player.overdrive_used:
+			health_label.text += "\nOVERDRIVE DEPLETED"
+		else:
+			health_label.text += "\nOVERDRIVE READY [SHIFT]"
 	
 func enemy_defeated():
 	if round_over:
@@ -193,3 +206,7 @@ func next_level():
 func restart_game():
 	get_tree().paused = false
 	get_tree().reload_current_scene()
+	
+func _process(_delta):
+	update_hud()
+	
