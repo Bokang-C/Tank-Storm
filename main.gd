@@ -19,6 +19,8 @@ const LEVEL_NAMES = [
 @onready var player_spawn = player.position
 @onready var player_spawn_rotation = player.rotation
 
+var sounds: Dictionary = {}
+
 var current_level: int = 1
 var enemies_left: int = 0
 
@@ -32,6 +34,8 @@ var health_label = Label.new()
 var result_menu: CenterContainer
 
 func _ready():
+	
+	prepare_sounds()
 	
 	# create hud
 	hud.process_mode = Node.PROCESS_MODE_ALWAYS
@@ -209,4 +213,59 @@ func restart_game():
 	
 func _process(_delta):
 	update_hud()
+	
+func prepare_sounds():
+	sounds["shoot"] = make_sound(650.0, 0.09, 0.1)
+	sounds["bounce"] = make_sound(1200.0, 0.06, 0.0)
+	sounds["hit"] = make_sound(180.0, 0.18, 0.4)
+	sounds["explosion"] = make_sound(85.0, 0.5, 0.7)
+	
+func make_sound(frequency: float, duration: float,
+		noise: float) -> AudioStreamWAV:
+	
+	var rate: int = 22050
+	var count: int = int(rate * duration)
+	
+	var data = PackedByteArray()
+	data.resize(count * 2)
+	
+	var phase: float = 0.0
+	
+	for i in range(count):
+		var progress = float(i) / float(count)
+		var envelope = pow(1.0 - progress, 2.0)
+		
+		phase += TAU * frequency * (
+			1.0 - progress * 0.7
+		) / rate
+		
+		var sample = (
+			sin(phase) * (1.0 - noise)
+			+ randf_range(-1.0, 1.0) * noise
+		) * envelope * 0.65
+		
+		data.encode_s16(i * 2, int(sample * 32767))
+		
+	var stream = AudioStreamWAV.new()
+	stream.format = AudioStreamWAV.FORMAT_16_BITS
+	stream.mix_rate = rate
+	stream.stereo = false
+	stream.data = data
+	
+	return stream
+	
+func play_sfx(sound_name: String):
+	if not sounds.has(sound_name):
+		return
+		
+	var audio = AudioStreamPlayer.new()
+	
+	audio.stream = sounds[sound_name]
+	audio.volume_db = -16.0
+	audio.process_mode = Node.PROCESS_MODE_ALWAYS
+	
+	add_child(audio)
+	
+	audio.finished.connect(audio.queue_free)
+	audio.play()
 	

@@ -86,8 +86,12 @@ func _physics_process(delta):
 	
 func _ready():
 	add_to_group("bullets")
+	get_tree().current_scene.play_sfx("shoot")
 	
 func spawn_impact(point: Vector2, kind: int):
+	var names = ["bounce", "hit", "explosion"]
+	get_tree().current_scene.play_sfx(names[kind])
+	
 	var effect = IMPACT_SCENE.instantiate()
 	
 	if kind == 0:
