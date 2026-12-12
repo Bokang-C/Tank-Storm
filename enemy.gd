@@ -21,6 +21,16 @@ signal defeated
 @export var ricochet_samples: int = 120
 @export var ricochet_scan_interval: float = 0.25
 
+@export var enable_dodge_ai: bool = true
+@export var dodge_prediction_time: float = 1.0
+@export var dodge_detection_radius: float = 40.0
+@export var dodge_distance: float = 65.0
+@export var dodge_speed: float = 150.0
+@export var dodge_turn_speed: float = 5.0
+
+var dodge_target: Vector2 = Vector2.ZERO
+var dodge_timer: float = 0.0
+
 var ricochet_angle: float = INF
 var ricochet_timer: float = 0.0
 
@@ -48,6 +58,11 @@ func _physics_process(delta):
 		return
 
 	cooldown = maxf(0.0, cooldown - delta)
+	
+	# bullet avoidance has highest priority
+	if handle_dodge(delta):
+		move_and_slide()
+		return
 
 	var offset = player.global_position - global_position
 	var distance = offset.length()
@@ -385,3 +400,157 @@ func find_ricochet_angle() -> float:
 			best_angle = angle
 			
 	return best_angle
+
+func find_dodge_direction() -> Vector2:
+	var best_direction = Vector2.ZERO
+	var earliest_threat: float = INF
+	
+	for bullet in get_tree().get_nodes_in_group("bullets"):
+		
+		if bullet.is_queued_for_deletion():
+			continue
+			
+		# ignore own unbounced bullets
+		if is_instance_valid(bullet.shooter):
+			if bullet.shooter == self and bullet.bounces == 0:
+				continue
+				
+		var bullet_velocity: Vector2 = (
+			bullet.direction * bullet.speed
+		)
+		
+		var relative_position: Vector2 = (
+			global_position - bullet.global_position
+		)
+		
+		var speed_squared = bullet_velocity.length_squared()
+		
+		if speed_squared < 0.01:
+			continue
+			
+		# predict time of closest approach
+		var time_to_hit = (
+			relative_position.dot(bullet_velocity)
+			/ speed_squared
+		)
+		
+		if time_to_hit <= 0.0:
+			continue
+			
+		if time_to_hit > dodge_prediction_time:
+			continue
+			
+		var closest_point: Vector2 = (
+			bullet.global_position
+			+ bullet_velocity * time_to_hit
+		)
+		
+		var miss_distance = global_position.distance_to(
+			closest_point
+		)
+		
+		if miss_distance > dodge_detection_radius:
+			continue
+			
+		# ignore bullets blocked by walls
+		if not cast_shot_ray(
+			bullet.global_position,
+			closest_point,
+			1
+		).is_empty():
+			continue
+			
+		if time_to_hit >= earliest_threat:
+			continue
+			
+		# perpendicular dodge directions
+		var perpendicular = Vector2(
+			-bullet_velocity.y,
+			bullet_velocity.x
+		).normalized()
+		
+		if (global_position - closest_point).dot(
+			perpendicular
+		) < 0.0:
+			perpendicular = -perpendicular
+			
+		# check unoblocked direction
+		if not test_move(
+			global_transform,
+			perpendicular * dodge_distance
+		):
+			best_direction = perpendicular
+			earliest_threat = time_to_hit
+			
+		elif not test_move(
+			global_transform,
+			-perpendicular * dodge_distance
+		):
+			best_direction = -perpendicular
+			earliest_threat = time_to_hit
+			
+	return best_direction
+	
+func handle_dodge(delta: float) -> bool:
+	if not enable_dodge_ai:
+		dodge_timer = 0.0
+		return false
+		
+	dodge_timer = maxf(0.0, dodge_timer - delta)
+	
+	if dodge_timer <= 0.0:
+		var direction = find_dodge_direction()
+		
+		if direction == Vector2.ZERO:
+			return false
+			
+		dodge_target = global_position + (
+			direction * dodge_distance
+		)
+		
+		dodge_timer = 1.0
+		
+		print("Dodging bullet")
+		
+	var offset = dodge_target - global_position
+	
+	if offset.length() < 5.0:
+		dodge_timer = 0.0
+		return false
+		
+	var target_angle = offset.angle() + PI / 2
+	var reverse_angle = target_angle + PI
+	var drive_direction: float = 1.0
+	
+	# reverse if less rotation (rotation is slow)
+	if absf(angle_difference(global_rotation, reverse_angle)) \
+		< absf(angle_difference(global_rotation, target_angle)):
+		target_angle = reverse_angle
+		drive_direction = -1.0
+
+	global_rotation = rotate_toward(
+		global_rotation,
+		target_angle,
+		dodge_turn_speed * delta
+	)
+	
+	var angle_error = absf(angle_difference(
+		global_rotation,
+		target_angle
+	))
+	
+	velocity = Vector2.ZERO
+	
+	if angle_error < 0.2:
+		var speed = minf(
+			dodge_speed,
+			offset.length() / delta
+		)
+		
+		velocity = Vector2.UP.rotated(global_rotation) \
+			* speed * drive_direction
+			
+	path_timer = 0.0
+	ricochet_timer = 0.0
+	
+	return true

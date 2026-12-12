@@ -47,3 +47,7 @@ func _physics_process(delta):
 		# bullets can damage yourself (and vice versa)
 		if bounces == 1 and is_instance_valid(shooter):
 			remove_collision_exception_with(shooter)
+
+func _ready():
+	add_to_group("bullets")
+	
