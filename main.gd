@@ -58,6 +58,8 @@ func _ready():
 	start_level()
 	
 func start_level():
+	show_start_menu()
+	
 	round_over = false
 	
 	# remove bullets from previous round
@@ -269,3 +271,66 @@ func play_sfx(sound_name: String):
 	audio.finished.connect(audio.queue_free)
 	audio.play()
 	
+func show_start_menu():
+	var background = ColorRect.new()
+	background.color = Color("#0a1019")
+	
+	hud.add_child(background)
+	
+	background.set_anchors_and_offsets_preset(
+		Control.PRESET_FULL_RECT
+	)
+	
+	var center = CenterContainer.new()
+	background.add_child(center)
+	
+	center.set_anchors_and_offsets_preset(
+		Control.PRESET_FULL_RECT
+	)
+	
+	var menu = VBoxContainer.new()
+	menu.add_theme_constant_override("separation", 12)
+	center.add_child(menu)
+	
+	var title = Label.new()
+	title.text = "TANK STORM"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 52)
+	title.add_theme_color_override(
+		"font_color", Color("#54efce")
+	)
+	menu.add_child(title)
+	
+	var subtitle = Label.new()
+	subtitle.text = "O V E R D R I V E"
+	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	subtitle.add_theme_font_size_override("font_size", 22)
+	subtitle.add_theme_color_override(
+		"font_color", Color("#ffc456")
+	)
+	menu.add_child(subtitle)
+	
+	var start = Button.new()
+	start.text = "START GAME"
+	start.custom_minimum_size = Vector2(280, 55)
+	menu.add_child(start)
+	
+	var controls = Label.new()
+	controls.text = (
+		"Up / Down - Drive and Reverse\n"
+		+ "Left / Right - Rotate\n"
+		+ "SPACE - Shoot\n"
+		+ "SHIFT - Activate Overdrive\n\n"
+		+ "Destroy all enemies to advance.\n"
+	)
+	controls.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	controls.add_theme_font_size_override("font_size", 16)
+	menu.add_child(controls)
+	
+	start.pressed.connect(func():
+		background.hide()
+		background.queue_free()
+		get_tree().paused = false
+	)
+	
+	get_tree().paused = true
