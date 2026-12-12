@@ -9,9 +9,23 @@ var direction: Vector2 = Vector2.UP
 var bounces: int = 0
 var shooter: CharacterBody2D
 
+const IMPACT_SCENE = preload("res://impact.tscn")
+
 func _draw():
+	var backward = -direction.rotated(-global_rotation)
 	
-	# outer glow
+	# glowing trail
+	for i in range(20):
+		var distance = float(i) * 1.8
+		var alpha = (1.0 - float(i) / 20.0) * 0.2
+		
+		draw_circle(
+			backward * distance,
+			5.0 - float(i) * 0.18,
+			Color(1.0, 0.65, 0.1, alpha)
+		)
+		
+	# bullet glow
 	draw_circle(Vector2.ZERO, 11,
 		Color(1.0, 0.65, 0.1, 0.04))
 		
@@ -42,11 +56,18 @@ func _physics_process(delta):
 		# Damage tanks
 		if is_instance_valid(collider):
 			if collider.has_method("take_damage"):
+				if collider.health <= damage:
+					spawn_impact(collider.global_position, 2)
+				else:
+					spawn_impact(global_position, 1)
+					
 				collider.take_damage(damage)
 				queue_free()
 				return
 	
 		# Ricochet
+		spawn_impact(global_position, 0)
+		
 		if bounces >= max_bounces:
 			queue_free()
 			return
@@ -54,6 +75,8 @@ func _physics_process(delta):
 		direction = direction.bounce(
 			collision.get_normal()
 		).normalized()
+		
+		queue_redraw()
 	
 		bounces += 1
 	
@@ -63,4 +86,27 @@ func _physics_process(delta):
 	
 func _ready():
 	add_to_group("bullets")
+	
+func spawn_impact(point: Vector2, kind: int):
+	var effect = IMPACT_SCENE.instantiate()
+	
+	if kind == 0:
+		# ricochet
+		effect.burst_radius = 12.0
+		effect.duration = 0.18
+		
+	elif kind == 1:
+		# tank damage
+		effect.burst_radius = 28.0
+		effect.duration = 0.3
+		effect.tint = Color("#ff7254")
+		
+	else:
+		#tank destruction
+		effect.burst_radius = 65.0
+		effect.duration = 0.65
+		effect.tint = Color("#ff9e45")
+		
+	get_tree().current_scene.add_child(effect)
+	effect.global_position = point
 	

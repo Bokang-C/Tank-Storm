@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://bumxsfcomio2f"]
+
+[ext_resource type="Script" uid="uid://bcek018nveq8i" path="res://impact.gd" id="1_pvcw0"]
+
+[node name="Impact" type="Node2D" unique_id=497231464]
+script = ExtResource("1_pvcw0")
